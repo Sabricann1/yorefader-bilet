@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yörefader Kültür - Sanat | Bilet Rezervasyon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand-name">Yörefader <span>Kültür - Sanat</span></div>
+  <div class="brand-sub">Bilet Rezervasyon Sistemi</div>
+</header>
+
+<main>
+  <div class="steps-indicator" id="steps-indicator">
+    <div class="step-dot active" data-step="1">Bilgiler</div>
+    <div class="step-dot" data-step="2">Koltuk Seç</div>
+    <div class="step-dot" data-step="3">Ödeme</div>
+    <div class="step-dot" data-step="4">Onay</div>
+  </div>
+
+  <!-- STEP 1: Name + Phone -->
+  <section class="step active card" id="step-1">
+    <h2 class="step-title">Bilgilerinizi Girin</h2>
+    <p class="step-desc">Bilet rezervasyonu için ad soyad ve telefon numaranızı girin.</p>
+
+    <label class="field-label" for="input-name">Ad Soyad</label>
+    <input type="text" id="input-name" placeholder="Örn: Ahmet Yılmaz" autocomplete="name">
+
+    <label class="field-label" for="input-phone">Telefon Numarası</label>
+    <input type="tel" id="input-phone" placeholder="Örn: 0532 123 45 67" autocomplete="tel">
+
+    <div class="error-msg" id="step1-error"></div>
+
+    <button class="btn btn-primary" id="step1-continue">Devam Et</button>
+  </section>
+
+  <!-- STEP 2: Seat selection -->
+  <section class="step card" id="step-2">
+    <h2 class="step-title">Koltuk Seçimi</h2>
+    <p class="step-desc">Salon şemasından istediğiniz koltuğu/koltukları seçin.</p>
+
+    <div class="legend">
+      <div class="legend-item"><span class="legend-dot available"></span> Boş</div>
+      <div class="legend-item"><span class="legend-dot selected"></span> Seçtiğiniz</div>
+      <div class="legend-item"><span class="legend-dot unavailable"></span> Dolu</div>
+    </div>
+
+    <div class="stage-label">SAHNE</div>
+
+    <div id="seat-map-container">
+      <p style="text-align:center;color:#999;padding:30px 0;">Koltuk planı yükleniyor...</p>
+    </div>
+
+    <div class="error-msg" id="step2-error"></div>
+
+    <div class="selection-summary">
+      <div class="row"><span>Seçilen koltuk</span><span id="selected-count">0</span></div>
+      <div class="row total"><span>Toplam Tutar</span><span id="selected-total">0 TL</span></div>
+      <button class="btn btn-primary" id="step2-continue">Devam Et</button>
+      <button class="btn btn-secondary" id="step2-back">Geri</button>
+    </div>
+  </section>
+
+  <!-- STEP 3: Payment -->
+  <section class="step card" id="step-3">
+    <h2 class="step-title">Ödeme Bilgileri</h2>
+    <p class="step-desc">Aşağıdaki IBAN'a ödeme yapın ve açıklama kısmına kodunuzu yazmayı unutmayın.</p>
+
+    <div class="code-display">
+      <div class="code-label">Rezervasyon Kodunuz</div>
+      <div class="code-value" id="payment-code">YFD000</div>
+    </div>
+
+    <div class="iban-card">
+      <div class="iban-row"><span class="label">Alıcı Adı</span><span class="value" id="iban-account-name">-</span></div>
+      <div class="iban-row"><span class="label">Banka</span><span class="value" id="iban-bank-name">-</span></div>
+      <div class="iban-row"><span class="label">IBAN</span><span class="value" id="iban-number">-</span></div>
+      <div class="iban-row"><span class="label">Koltuk Sayısı</span><span class="value" id="payment-seat-count">-</span></div>
+      <div class="iban-row"><span class="label">Toplam Tutar</span><span class="value" id="payment-total">-</span></div>
+    </div>
+
+    <div class="warning-box">
+      ⚠️ Havale/EFT açıklama kısmına mutlaka <strong><span id="warning-code">YFD000</span></strong> kodunu yazınız. Kod yazılmayan ödemeler eşleştirilemez ve biletiniz onaylanamaz.
+    </div>
+
+    <button class="btn btn-primary" id="step3-continue">Ödemeyi Yaptım</button>
+  </section>
+
+  <!-- STEP 4: Confirmation -->
+  <section class="step card" id="step-4">
+    <div class="confirmation">
+      <div class="icon-circle">✓</div>
+      <h2 class="step-title">Talebiniz Alındı</h2>
+      <p class="step-desc">Ödemeniz onaylandığında biletiniz WhatsApp üzerinden size iletilecektir.</p>
+      <div class="iban-card" style="text-align:left;margin-top:20px;">
+        <div class="iban-row"><span class="label">Rezervasyon Kodu</span><span class="value" id="final-code">-</span></div>
+        <div class="iban-row"><span class="label">Koltuklar</span><span class="value" id="final-seats">-</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">Yörefader Kültür - Sanat © 2026</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

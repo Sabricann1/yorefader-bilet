@@ -1,0 +1,260 @@
+(function () {
+  const TOKEN_KEY = 'yfd_admin_token';
+  const $ = (id) => document.getElementById(id);
+
+  let pollTimer = null;
+
+  function getToken() {
+    return localStorage.getItem(TOKEN_KEY);
+  }
+
+  function setToken(t) {
+    if (t) localStorage.setItem(TOKEN_KEY, t);
+    else localStorage.removeItem(TOKEN_KEY);
+  }
+
+  function showLogin(message) {
+    $('login-section').style.display = 'block';
+    $('dashboard-section').style.display = 'none';
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (message) {
+      $('login-error').textContent = message;
+      $('login-error').classList.add('show');
+    }
+  }
+
+  function showDashboard() {
+    $('login-section').style.display = 'none';
+    $('dashboard-section').style.display = 'block';
+  }
+
+  // ---------- Login ----------
+  $('login-btn').addEventListener('click', async () => {
+    const username = $('login-username').value.trim();
+    const password = $('login-password').value;
+    $('login-error').classList.remove('show');
+
+    if (!username || !password) {
+      $('login-error').textContent = 'Kullanıcı adı ve şifre gerekli.';
+      $('login-error').classList.add('show');
+      return;
+    }
+
+    const btn = $('login-btn');
+    btn.disabled = true;
+    btn.textContent = 'Giriş yapılıyor...';
+    try {
+      const res = await fetch('/api/admin-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        $('login-error').textContent = data.error || 'Giriş başarısız.';
+        $('login-error').classList.add('show');
+        return;
+      }
+      setToken(data.token);
+      showDashboard();
+      await loadDashboard();
+      startPolling();
+    } catch (e) {
+      $('login-error').textContent = 'Bağlantı hatası.';
+      $('login-error').classList.add('show');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Giriş Yap';
+    }
+  });
+
+  $('logout-btn').addEventListener('click', () => {
+    setToken(null);
+    showLogin();
+  });
+
+  // ---------- Tabs ----------
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      $('tab-content-pending').style.display = tab === 'pending' ? 'block' : 'none';
+      $('tab-content-history').style.display = tab === 'history' ? 'block' : 'none';
+    });
+  });
+
+  // ---------- WhatsApp helper ----------
+  function toWhatsappNumber(phoneDigits) {
+    let d = String(phoneDigits || '').replace(/[^\d]/g, '');
+    if (d.startsWith('90') && d.length === 12) return d;
+    if (d.startsWith('0')) d = d.slice(1);
+    if (!d.startsWith('90')) d = '90' + d;
+    return d;
+  }
+
+  function formatPhoneDisplay(phoneDigits) {
+    const d = String(phoneDigits || '');
+    if (d.length === 11 && d.startsWith('0')) {
+      return `${d.slice(0,4)} ${d.slice(4,7)} ${d.slice(7,9)} ${d.slice(9,11)}`;
+    }
+    if (d.length === 10) {
+      return `0${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6,8)} ${d.slice(8,10)}`;
+    }
+    return d;
+  }
+
+  function timeAgo(iso) {
+    if (!iso) return '';
+    const diffMs = Date.now() - new Date(iso).getTime();
+    const mins = Math.round(diffMs / 60000);
+    if (mins < 1) return 'az önce';
+    if (mins < 60) return `${mins} dk önce`;
+    const hours = Math.round(mins / 60);
+    if (hours < 24) return `${hours} sa önce`;
+    return `${Math.round(hours / 24)} gün önce`;
+  }
+
+  // ---------- Dashboard ----------
+  async function apiGet(path) {
+    const res = await fetch(path, { headers: { Authorization: `Bearer ${getToken()}` } });
+    if (res.status === 401) {
+      setToken(null);
+      showLogin('Oturum süresi doldu, lütfen tekrar giriş yapın.');
+      throw new Error('unauthorized');
+    }
+    return res;
+  }
+
+  async function apiPost(path, body) {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(body),
+    });
+    if (res.status === 401) {
+      setToken(null);
+      showLogin('Oturum süresi doldu, lütfen tekrar giriş yapın.');
+      throw new Error('unauthorized');
+    }
+    return res;
+  }
+
+  async function loadDashboard() {
+    try {
+      const res = await apiGet('/api/admin-requests');
+      const data = await res.json();
+      if (!res.ok) return;
+
+      $('sum-total').textContent = data.summary.total;
+      $('sum-sold').textContent = data.summary.sold;
+      $('sum-pending').textContent = data.summary.pending;
+      $('sum-available').textContent = data.summary.available;
+
+      renderPending(data.pending);
+      renderHistory(data.history);
+    } catch (e) {
+      // already handled (unauthorized) or network issue - ignore silently on poll
+    }
+  }
+
+  function renderPending(list) {
+    const container = $('pending-list');
+    if (!list.length) {
+      container.innerHTML = '<div class="empty-state">Bekleyen talep yok.</div>';
+      return;
+    }
+    container.innerHTML = '';
+    list.forEach((r) => {
+      const wa = toWhatsappNumber(r.phone);
+      const div = document.createElement('div');
+      div.className = 'request-card';
+      div.innerHTML = `
+        <div class="request-top">
+          <div>
+            <div class="request-name">${escapeHtml(r.name)}</div>
+            <div class="request-phone">${formatPhoneDisplay(r.phone)}</div>
+          </div>
+          <div class="request-code">${r.code}</div>
+        </div>
+        <div class="request-seats"><span class="seats-label">Koltuklar:</span> ${r.seats.join(', ')} (${r.seats.length} adet)</div>
+        <div class="request-meta">
+          Talep: ${timeAgo(r.createdAt)}
+          ${r.paymentClaimedAt ? `· <span class="paid-flag">Ödeme bildirdi: ${timeAgo(r.paymentClaimedAt)}</span>` : ''}
+        </div>
+        <div class="request-actions">
+          <button class="btn-sm btn-approve" data-action="approve" data-id="${r.id}">Onayla</button>
+          <button class="btn-sm btn-reject" data-action="reject" data-id="${r.id}">Reddet</button>
+          <a class="btn-whatsapp" href="https://wa.me/${wa}" target="_blank" rel="noopener" title="WhatsApp'ta aç">💬</a>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+
+    container.querySelectorAll('button[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => decide(btn.dataset.id, btn.dataset.action, btn));
+    });
+  }
+
+  function renderHistory(list) {
+    const container = $('history-list');
+    if (!list.length) {
+      container.innerHTML = '<div class="empty-state">Geçmiş kayıt yok.</div>';
+      return;
+    }
+    container.innerHTML = '';
+    list.forEach((r) => {
+      const div = document.createElement('div');
+      div.className = 'request-card';
+      div.innerHTML = `
+        <div class="request-top">
+          <div>
+            <div class="request-name">${escapeHtml(r.name)}</div>
+            <div class="request-phone">${formatPhoneDisplay(r.phone)}</div>
+          </div>
+          <span class="status-badge ${r.status}">${r.status === 'onaylandı' ? 'Onaylandı' : 'Reddedildi'}</span>
+        </div>
+        <div class="request-seats"><span class="seats-label">Koltuklar:</span> ${r.seats.join(', ')} (${r.seats.length} adet) · Kod: ${r.code}</div>
+        <div class="request-meta">${timeAgo(r.decidedAt || r.createdAt)}</div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  async function decide(requestId, action, btnEl) {
+    const card = btnEl.closest('.request-card');
+    card.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    try {
+      const res = await apiPost('/api/admin-decide', { requestId, action });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'İşlem başarısız.');
+      }
+      await loadDashboard();
+    } catch (e) {
+      // unauthorized already handled
+    }
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function startPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(loadDashboard, 20000);
+  }
+
+  // ---------- Init ----------
+  (async function init() {
+    if (getToken()) {
+      showDashboard();
+      await loadDashboard();
+      startPolling();
+    } else {
+      showLogin();
+    }
+  })();
+})();

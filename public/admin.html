@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yönetim Paneli | Yörefader Bilet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand-name">Yörefader <span>Kültür - Sanat</span></div>
+  <div class="brand-sub">Bilet Yönetim Paneli</div>
+</header>
+
+<main>
+  <!-- LOGIN -->
+  <section class="card" id="login-section">
+    <h2 class="step-title">Yönetici Girişi</h2>
+    <p class="step-desc">Devam etmek için kullanıcı adı ve şifrenizi girin.</p>
+
+    <label class="field-label" for="login-username">Kullanıcı Adı</label>
+    <input type="text" id="login-username" autocomplete="username">
+
+    <label class="field-label" for="login-password">Şifre</label>
+    <input type="password" id="login-password" autocomplete="current-password">
+
+    <div class="error-msg" id="login-error"></div>
+
+    <button class="btn btn-primary" id="login-btn">Giriş Yap</button>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard-section" style="display:none;">
+
+    <div class="summary-grid">
+      <div class="summary-card"><div class="summary-num" id="sum-total">-</div><div class="summary-label">Toplam Koltuk</div></div>
+      <div class="summary-card sold"><div class="summary-num" id="sum-sold">-</div><div class="summary-label">Satıldı</div></div>
+      <div class="summary-card pending"><div class="summary-num" id="sum-pending">-</div><div class="summary-label">Bekliyor</div></div>
+      <div class="summary-card available"><div class="summary-num" id="sum-available">-</div><div class="summary-label">Boş</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="pending" id="tab-pending">Bekleyen Talepler</button>
+      <button class="tab-btn" data-tab="history" id="tab-history">Geçmiş</button>
+      <button class="btn-logout" id="logout-btn">Çıkış</button>
+    </div>
+
+    <div id="tab-content-pending" class="tab-content">
+      <div id="pending-list"></div>
+    </div>
+
+    <div id="tab-content-history" class="tab-content" style="display:none;">
+      <div id="history-list"></div>
+    </div>
+
+  </section>
+</main>
+
+<footer class="site-footer">Yörefader Kültür - Sanat © 2026</footer>
+
+<script src="admin.js"></script>
+</body>
+</html>

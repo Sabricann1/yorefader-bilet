@@ -1,0 +1,156 @@
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.summary-card {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+.summary-num { font-size: 1.6rem; font-weight: 800; }
+.summary-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+.summary-card.sold .summary-num { color: var(--seat-unavailable); }
+.summary-card.pending .summary-num { color: var(--brand-orange); }
+.summary-card.available .summary-num { color: var(--seat-selected); }
+
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.tab-btn {
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.92rem;
+  padding: 10px 4px;
+  color: var(--text-muted);
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  color: var(--brand-orange-dark);
+  border-bottom-color: var(--brand-orange);
+}
+
+.btn-logout {
+  margin-left: auto;
+  background: none;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-family: inherit;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.request-card {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+.request-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.request-name { font-weight: 700; font-size: 1rem; }
+.request-phone { color: var(--text-muted); font-size: 0.82rem; margin-top: 2px; }
+.request-code {
+  background: var(--brand-black);
+  color: var(--brand-orange);
+  font-weight: 800;
+  font-size: 0.85rem;
+  padding: 4px 10px;
+  border-radius: 8px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.request-seats {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.request-seats .seats-label { color: var(--text-muted); }
+
+.request-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+.request-meta .paid-flag {
+  color: var(--seat-selected);
+  font-weight: 700;
+}
+
+.request-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.btn-sm {
+  flex: 1;
+  padding: 10px;
+  border-radius: 9px;
+  border: none;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.btn-approve { background: var(--seat-selected); color: #fff; }
+.btn-reject { background: var(--danger); color: #fff; }
+
+.btn-whatsapp {
+  flex: 0 0 auto;
+  width: 44px;
+  background: #25D366;
+  color: #fff;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font-size: 1.1rem;
+}
+
+.status-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.status-badge.onaylandı { background: #e3f6ec; color: var(--seat-selected); }
+.status-badge.reddedildi { background: #fdeceb; color: var(--danger); }
+
+.empty-state {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 40px 0;
+  font-size: 0.9rem;
+}
