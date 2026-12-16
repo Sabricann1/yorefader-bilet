@@ -26,13 +26,28 @@ export default async (req) => {
   }
 
   const { requestId, action } = body;
-  if (!requestId || !['approve', 'reject'].includes(action)) {
+  if (!requestId || !['approve', 'reject', 'delete'].includes(action)) {
     return json({ error: 'Geçersiz işlem.' }, 400);
   }
 
   const result = await updateState((draft) => {
-    const target = draft.requests.find((r) => r.id === requestId);
-    if (!target) return { abort: true, reason: 'not_found' };
+    const targetIndex = draft.requests.findIndex((r) => r.id === requestId);
+    if (targetIndex === -1) return { abort: true, reason: 'not_found' };
+    const target = draft.requests[targetIndex];
+
+    if (action === 'delete') {
+      // Allowed from any status: frees any seats still held by this
+      // request and removes it entirely. Used for admin corrections
+      // and clearing out test reservations.
+      for (const seatId of target.seats) {
+        if (draft.seats[seatId] && draft.seats[seatId].requestId === target.id) {
+          delete draft.seats[seatId];
+        }
+      }
+      draft.requests.splice(targetIndex, 1);
+      return;
+    }
+
     if (target.status !== 'beklemede') return { abort: true, reason: 'already_decided' };
 
     const now = new Date().toISOString();

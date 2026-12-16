@@ -216,8 +216,18 @@
         </div>
         <div class="request-seats"><span class="seats-label">Koltuklar:</span> ${r.seats.join(', ')} (${r.seats.length} adet) · <strong>${r.totalPrice} TL</strong> · Kod: ${r.code}</div>
         <div class="request-meta">${timeAgo(r.decidedAt || r.createdAt)}</div>
+        <div class="request-actions">
+          <button class="btn-sm btn-reject" data-action="delete" data-id="${r.id}">Sil (koltukları boşalt)</button>
+        </div>
       `;
       container.appendChild(div);
+    });
+
+    container.querySelectorAll('button[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!confirm('Bu kaydı silmek istediğinize emin misiniz? Koltuklar tekrar boşa çıkacak.')) return;
+        decide(btn.dataset.id, btn.dataset.action, btn);
+      });
     });
   }
 
