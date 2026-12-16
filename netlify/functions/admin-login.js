@@ -1,4 +1,4 @@
-import { sign, safeEqual } from './_lib/auth.js';
+import { sign, findAdminAccount, getAdminAccounts } from './_lib/auth.js';
 
 function json(body, status) {
   return new Response(JSON.stringify(body), {
@@ -22,24 +22,23 @@ export default async (req) => {
   const username = String(body.username || '');
   const password = String(body.password || '');
 
-  const validUser = process.env.ADMIN_USERNAME;
-  const validPass = process.env.ADMIN_PASSWORD;
-
-  if (!validUser || !validPass) {
+  if (!getAdminAccounts().length) {
     return json(
       { error: 'Yönetici hesabı yapılandırılmamış. Netlify ortam değişkenlerini kontrol edin.' },
       500
     );
   }
 
-  const userOk = username.length > 0 && safeEqual(username, validUser);
-  const passOk = password.length > 0 && safeEqual(password, validPass);
-
-  if (!userOk || !passOk) {
+  const account = findAdminAccount(username, password);
+  if (!account) {
     return json({ error: 'Kullanıcı adı veya şifre hatalı.' }, 401);
   }
 
-  const token = sign({ role: 'admin', username, exp: Date.now() + 12 * 60 * 60 * 1000 });
+  const token = sign({
+    role: 'admin',
+    username: account.username,
+    exp: Date.now() + 12 * 60 * 60 * 1000,
+  });
 
   return json({ token }, 200);
 };

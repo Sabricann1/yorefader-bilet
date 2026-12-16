@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Doğrulama | Yörefader Bilet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="admin.css">
+<style>
+  .scan-wrap { max-width: 460px; margin: 0 auto; padding: 16px; }
+  .scan-video-box {
+    position: relative;
+    background: #000;
+    border-radius: 14px;
+    overflow: hidden;
+    aspect-ratio: 3 / 4;
+  }
+  .scan-video-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .scan-hint {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    margin: 10px 0 16px;
+  }
+  .result-box {
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+    font-weight: 800;
+    font-size: 1.1rem;
+    margin-bottom: 14px;
+    display: none;
+  }
+  .result-box .result-sub {
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-top: 6px;
+  }
+  .result-valid { background: #e3f6ec; color: var(--seat-selected); }
+  .result-used { background: #fff4e0; color: var(--brand-orange-dark); }
+  .result-invalid { background: #fdeceb; color: var(--danger); }
+  .btn-rescan {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    background: var(--brand-black);
+    color: #fff;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    margin-bottom: 14px;
+    display: none;
+  }
+  .back-link {
+    display: block;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    margin-top: 10px;
+  }
+  .cam-error {
+    text-align: center;
+    color: var(--danger);
+    font-size: 0.85rem;
+    padding: 20px;
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand-name">Yörefader <span>Kültür - Sanat</span></div>
+  <div class="brand-sub">Kapıda Bilet Doğrulama</div>
+</header>
+
+<main class="scan-wrap">
+  <div id="login-section" class="card" style="display:none;">
+    <h2 class="step-title">Yönetici Girişi</h2>
+    <p class="step-desc">Devam etmek için kullanıcı adı ve şifrenizi girin.</p>
+    <label class="field-label" for="login-username">Kullanıcı Adı</label>
+    <input type="text" id="login-username" autocomplete="username">
+    <label class="field-label" for="login-password">Şifre</label>
+    <input type="password" id="login-password" autocomplete="current-password">
+    <div class="error-msg" id="login-error"></div>
+    <button class="btn btn-primary" id="login-btn">Giriş Yap</button>
+  </div>
+
+  <div id="scan-section" style="display:none;">
+    <div id="result-box" class="result-box">
+      <div id="result-title"></div>
+      <div id="result-sub" class="result-sub"></div>
+    </div>
+    <button id="rescan-btn" class="btn-rescan">Tekrar Tara</button>
+    <div class="scan-video-box">
+      <video id="video" playsinline muted autoplay></video>
+    </div>
+    <div class="scan-hint">Kamerayı müşterinin QR koduna doğrultun.</div>
+    <div id="cam-error" class="cam-error" style="display:none;"></div>
+    <a class="back-link" href="admin.html">← Yönetim paneline dön</a>
+  </div>
+</main>
+
+<canvas id="canvas" style="display:none;"></canvas>
+
+<script src="vendor/jsQR.js"></script>
+<script>
+(function () {
+  const TOKEN_KEY = 'yfd_admin_token';
+  const $ = (id) => document.getElementById(id);
+
+  function getToken() { return localStorage.getItem(TOKEN_KEY); }
+  function setToken(t) { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); }
+
+  function showLogin(message) {
+    $('login-section').style.display = 'block';
+    $('scan-section').style.display = 'none';
+    if (message) {
+      $('login-error').textContent = message;
+      $('login-error').classList.add('show');
+    }
+  }
+
+  function showScan() {
+    $('login-section').style.display = 'none';
+    $('scan-section').style.display = 'block';
+    startCamera();
+  }
+
+  $('login-btn').addEventListener('click', async () => {
+    const username = $('login-username').value.trim();
+    const password = $('login-password').value;
+    $('login-error').classList.remove('show');
+    if (!username || !password) {
+      $('login-error').textContent = 'Kullanıcı adı ve şifre gerekli.';
+      $('login-error').classList.add('show');
+      return;
+    }
+    const btn = $('login-btn');
+    btn.disabled = true;
+    btn.textContent = 'Giriş yapılıyor...';
+    try {
+      const res = await fetch('/api/admin-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        $('login-error').textContent = data.error || 'Giriş başarısız.';
+        $('login-error').classList.add('show');
+        return;
+      }
+      setToken(data.token);
+      showScan();
+    } catch (e) {
+      $('login-error').textContent = 'Bağlantı hatası.';
+      $('login-error').classList.add('show');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Giriş Yap';
+    }
+  });
+
+  // ---------- Camera + QR scan loop ----------
+  const video = $('video');
+  const canvas = $('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  let stream = null;
+  let scanning = false;
+  let busy = false;
+  let lastCode = null;
+  let lastAt = 0;
+
+  async function startCamera() {
+    $('cam-error').style.display = 'none';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false,
+      });
+      video.srcObject = stream;
+      await video.play();
+      scanning = true;
+      requestAnimationFrame(tick);
+    } catch (e) {
+      $('cam-error').style.display = 'block';
+      $('cam-error').textContent = 'Kameraya erişilemedi: ' + (e.message || e.name || 'bilinmeyen hata') + '. Tarayıcı izinlerini kontrol edin.';
+    }
+  }
+
+  function tick() {
+    if (!scanning) return;
+    if (video.readyState === video.HAVE_ENOUGH_DATA && !busy) {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = window.jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
+      if (code && code.data) {
+        handleDecoded(code.data);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function parsePayload(text) {
+    try {
+      const obj = JSON.parse(text);
+      if (obj && obj.c && obj.t) return { code: obj.c, token: obj.t };
+    } catch (e) {}
+    try {
+      const url = new URL(text);
+      const c = url.searchParams.get('c');
+      const t = url.searchParams.get('t');
+      if (c && t) return { code: c, token: t };
+    } catch (e) {}
+    return null;
+  }
+
+  async function handleDecoded(text) {
+    const now = Date.now();
+    if (text === lastCode && now - lastAt < 4000) return; // debounce repeat scans
+    const parsed = parsePayload(text);
+    if (!parsed) return;
+    lastCode = text;
+    lastAt = now;
+    busy = true;
+    try {
+      const res = await fetch('/api/verify-ticket', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify(parsed),
+      });
+      if (res.status === 401) {
+        setToken(null);
+        showLogin('Oturum süresi doldu, lütfen tekrar giriş yapın.');
+        return;
+      }
+      const data = await res.json();
+      showResult(data);
+    } catch (e) {
+      showResult({ result: 'invalid' });
+    } finally {
+      busy = false;
+    }
+  }
+
+  function showResult(data) {
+    const box = $('result-box');
+    const title = $('result-title');
+    const sub = $('result-sub');
+    box.className = 'result-box';
+    box.style.display = 'block';
+    $('rescan-btn').style.display = 'block';
+
+    if (data.result === 'valid') {
+      box.classList.add('result-valid');
+      title.textContent = '✅ GEÇERLİ';
+      sub.textContent = `${data.name} · ${data.seats.join(', ')} · Kod: ${data.code}`;
+    } else if (data.result === 'already_used') {
+      box.classList.add('result-used');
+      title.textContent = '⚠️ DAHA ÖNCE KULLANILDI';
+      let when = '';
+      try { when = new Date(data.usedAt).toLocaleString('tr-TR'); } catch (e) {}
+      sub.textContent = `${data.name} · ${data.seats.join(', ')} · ${when}`;
+    } else {
+      box.classList.add('result-invalid');
+      title.textContent = '❌ GEÇERSİZ BİLET';
+      sub.textContent = 'Bu kod tanınmıyor veya onaylanmamış.';
+    }
+
+    scanning = false;
+  }
+
+  $('rescan-btn').addEventListener('click', () => {
+    $('result-box').style.display = 'none';
+    $('rescan-btn').style.display = 'none';
+    lastCode = null;
+    scanning = true;
+    requestAnimationFrame(tick);
+  });
+
+  // ---------- Init ----------
+  if (getToken()) {
+    showScan();
+  } else {
+    showLogin();
+  }
+})();
+</script>
+</body>
+</html>

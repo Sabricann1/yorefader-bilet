@@ -7,8 +7,9 @@ Netlify Functions + Netlify Blobs kullanır, ek veritabanı gerekmez.
 
 | Değişken | Açıklama | Örnek |
 |---|---|---|
-| `ADMIN_USERNAME` | Yönetim paneli kullanıcı adı | `yorefader` |
-| `ADMIN_PASSWORD` | Yönetim paneli şifresi | *(kendi belirleyeceğiniz güçlü bir şifre)* |
+| `ADMIN_USERNAME` | Tek yönetici kullanıyorsanız kullanıcı adı | `yorefader` |
+| `ADMIN_PASSWORD` | Tek yönetici kullanıyorsanız şifresi | *(kendi belirleyeceğiniz güçlü bir şifre)* |
+| `ADMIN_ACCOUNTS` | Birden fazla yönetici için JSON liste (ayarlanırsa `ADMIN_USERNAME`/`ADMIN_PASSWORD`'ün yerine geçer; her işlem hangi yöneticinin yaptığıyla birlikte "Kayıtlar" sekmesinde loglanır) | `[{"username":"yorefader","password":"..."},{"username":"sena","password":"..."}]` |
 | `ADMIN_SESSION_SECRET` | Oturum imzalama anahtarı (opsiyonel ama önerilir, rastgele uzun bir metin) | `rastgele-uzun-bir-anahtar` |
 | `ALT_KAT_PRICE` | Alt kat bilet fiyatı (TL) | `500` |
 | `BALKON_PRICE` | Üst kat / balkon bilet fiyatı (TL) | `400` |

@@ -86,6 +86,7 @@ export default async (req) => {
     const existingCodes = new Set(draft.requests.map((r) => r.code));
     const code = generateCode(existingCodes);
     const requestId = crypto.randomUUID();
+    const token = crypto.randomBytes(8).toString('hex');
     const now = new Date().toISOString();
 
     for (const id of seatIds) {
@@ -94,6 +95,7 @@ export default async (req) => {
     draft.requests.push({
       id: requestId,
       code,
+      token,
       name,
       phone,
       seats: seatIds,

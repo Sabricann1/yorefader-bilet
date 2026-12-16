@@ -46,8 +46,11 @@
     <div class="tabs">
       <button class="tab-btn active" data-tab="pending" id="tab-pending">Bekleyen Talepler</button>
       <button class="tab-btn" data-tab="history" id="tab-history">Geçmiş</button>
+      <button class="tab-btn" data-tab="log" id="tab-log">Kayıtlar</button>
       <button class="btn-logout" id="logout-btn">Çıkış</button>
     </div>
+
+    <a class="scan-link" href="scan.html">📷 Kapıda QR Doğrulama</a>
 
     <div id="tab-content-pending" class="tab-content">
       <div id="pending-list"></div>
@@ -55,6 +58,10 @@
 
     <div id="tab-content-history" class="tab-content" style="display:none;">
       <div id="history-list"></div>
+    </div>
+
+    <div id="tab-content-log" class="tab-content" style="display:none;">
+      <div id="log-list"></div>
     </div>
 
   </section>

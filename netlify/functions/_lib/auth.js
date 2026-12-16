@@ -44,4 +44,40 @@ function requireAdmin(req) {
   return data;
 }
 
-export { sign, verify, requireAdmin, safeEqual };
+// Returns the list of valid {username, password} admin accounts.
+// Preferred: ADMIN_ACCOUNTS env var, a JSON array like
+//   [{"username":"yorefader","password":"..."},{"username":"ahmet","password":"..."}]
+// Falls back to the single ADMIN_USERNAME / ADMIN_PASSWORD pair so existing
+// setups keep working without any change.
+function getAdminAccounts() {
+  const raw = process.env.ADMIN_ACCOUNTS;
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const accounts = parsed
+          .filter((a) => a && a.username && a.password)
+          .map((a) => ({ username: String(a.username), password: String(a.password) }));
+        if (accounts.length) return accounts;
+      }
+    } catch {
+      // fall through to single-account fallback below
+    }
+  }
+  const user = process.env.ADMIN_USERNAME;
+  const pass = process.env.ADMIN_PASSWORD;
+  if (user && pass) return [{ username: user, password: pass }];
+  return [];
+}
+
+function findAdminAccount(username, password) {
+  const accounts = getAdminAccounts();
+  for (const acc of accounts) {
+    const userOk = username.length > 0 && safeEqual(username, acc.username);
+    const passOk = password.length > 0 && safeEqual(password, acc.password);
+    if (userOk && passOk) return acc;
+  }
+  return null;
+}
+
+export { sign, verify, requireAdmin, safeEqual, getAdminAccounts, findAdminAccount };

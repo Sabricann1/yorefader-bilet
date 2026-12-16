@@ -123,6 +123,15 @@
 .btn-approve { background: var(--seat-selected); color: #fff; }
 .btn-reject { background: var(--danger); color: #fff; }
 
+.btn-whatsapp-wide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #25D366;
+  color: #fff;
+  text-decoration: none;
+}
+
 .btn-whatsapp {
   flex: 0 0 auto;
   width: 44px;
@@ -147,6 +156,57 @@
 
 .status-badge.onaylandı { background: #e3f6ec; color: var(--seat-selected); }
 .status-badge.reddedildi { background: #fdeceb; color: var(--danger); }
+
+.scan-link {
+  display: block;
+  text-align: center;
+  background: var(--brand-black);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  margin-bottom: 16px;
+}
+
+.log-card {
+  background: var(--card-bg);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  font-size: 0.85rem;
+}
+
+.log-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.log-action {
+  font-weight: 800;
+}
+
+.log-action.approve, .log-action.verify_valid { color: var(--seat-selected); }
+.log-action.reject, .log-action.delete { color: var(--danger); }
+
+.log-by {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.log-time {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.log-detail {
+  margin-top: 4px;
+  color: var(--text);
+}
 
 .empty-state {
   text-align: center;

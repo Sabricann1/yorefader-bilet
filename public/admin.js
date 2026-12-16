@@ -81,6 +81,8 @@
       const tab = btn.dataset.tab;
       $('tab-content-pending').style.display = tab === 'pending' ? 'block' : 'none';
       $('tab-content-history').style.display = tab === 'history' ? 'block' : 'none';
+      $('tab-content-log').style.display = tab === 'log' ? 'block' : 'none';
+      if (tab === 'log') loadAuditLog();
     });
   });
 
@@ -196,6 +198,21 @@
     });
   }
 
+  function ticketLink(r) {
+    return `${location.origin}/bilet.html?c=${encodeURIComponent(r.code)}&t=${encodeURIComponent(r.token)}`;
+  }
+
+  function buildTicketMessage(r) {
+    const link = ticketLink(r);
+    return (
+      `Merhaba ${r.name}! 🎉 Yörefader Kültür - Sanat biletiniz onaylandı.\n\n` +
+      `Koltuklar: ${r.seats.join(', ')} (${r.seats.length} adet)\n` +
+      `Bilet kodu: ${r.code}\n\n` +
+      `Biletinizi ve QR kodunuzu görüntülemek için:\n${link}\n\n` +
+      `Gösteri günü kapıda görevliye bu QR kodu gösterin. İyi seyirler dileriz! 🎭`
+    );
+  }
+
   function renderHistory(list) {
     const container = $('history-list');
     if (!list.length) {
@@ -206,6 +223,11 @@
     list.forEach((r) => {
       const div = document.createElement('div');
       div.className = 'request-card';
+      const isApproved = r.status === 'onaylandı';
+      const wa = toWhatsappNumber(r.phone);
+      const waText = isApproved
+        ? encodeURIComponent(buildTicketMessage(r))
+        : '';
       div.innerHTML = `
         <div class="request-top">
           <div>
@@ -215,8 +237,9 @@
           <span class="status-badge ${r.status}">${r.status === 'onaylandı' ? 'Onaylandı' : 'Reddedildi'}</span>
         </div>
         <div class="request-seats"><span class="seats-label">Koltuklar:</span> ${r.seats.join(', ')} (${r.seats.length} adet) · <strong>${r.totalPrice} TL</strong> · Kod: ${r.code}</div>
-        <div class="request-meta">${timeAgo(r.decidedAt || r.createdAt)}</div>
+        <div class="request-meta">${timeAgo(r.decidedAt || r.createdAt)}${r.usedAt ? ` · <span class="paid-flag">Kapıda kullanıldı: ${timeAgo(r.usedAt)}</span>` : ''}</div>
         <div class="request-actions">
+          ${isApproved ? `<a class="btn-sm btn-whatsapp-wide" href="https://wa.me/${wa}?text=${waText}" target="_blank" rel="noopener">💬 Bilet Gönder</a>` : ''}
           <button class="btn-sm btn-reject" data-action="delete" data-id="${r.id}">Sil (koltukları boşalt)</button>
         </div>
       `;
@@ -229,6 +252,47 @@
         decide(btn.dataset.id, btn.dataset.action, btn);
       });
     });
+  }
+
+  // ---------- Audit log ----------
+  function logActionLabel(action) {
+    switch (action) {
+      case 'approve': return 'Onayladı';
+      case 'reject': return 'Reddetti';
+      case 'delete': return 'Sildi';
+      case 'verify_valid': return 'Kapıda onayladı (QR)';
+      default: return action;
+    }
+  }
+
+  async function loadAuditLog() {
+    const container = $('log-list');
+    container.innerHTML = '<div class="empty-state">Yükleniyor...</div>';
+    try {
+      const res = await apiGet('/api/admin-audit-log');
+      const data = await res.json();
+      if (!res.ok) return;
+      if (!data.entries.length) {
+        container.innerHTML = '<div class="empty-state">Henüz kayıt yok.</div>';
+        return;
+      }
+      container.innerHTML = '';
+      data.entries.forEach((e) => {
+        const div = document.createElement('div');
+        div.className = 'log-card';
+        div.innerHTML = `
+          <div class="log-top">
+            <span class="log-action ${e.action}">${logActionLabel(e.action)}</span>
+            <span class="log-time">${timeAgo(e.ts)}</span>
+          </div>
+          <div class="log-by">Yönetici: ${escapeHtml(e.by)}</div>
+          <div class="log-detail">${e.name ? escapeHtml(e.name) + ' · ' : ''}${e.seats ? e.seats.join(', ') + ' · ' : ''}${e.code ? 'Kod: ' + e.code : ''}</div>
+        `;
+        container.appendChild(div);
+      });
+    } catch (e) {
+      // unauthorized already handled
+    }
   }
 
   async function decide(requestId, action, btnEl) {

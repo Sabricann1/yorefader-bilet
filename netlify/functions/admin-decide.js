@@ -1,4 +1,4 @@
-import { updateState } from './_lib/state.js';
+import { updateState, logAction } from './_lib/state.js';
 import { requireAdmin } from './_lib/auth.js';
 
 function json(body, status) {
@@ -45,6 +45,14 @@ export default async (req) => {
         }
       }
       draft.requests.splice(targetIndex, 1);
+      logAction(draft, {
+        action: 'delete',
+        by: admin.username,
+        code: target.code,
+        name: target.name,
+        seats: target.seats,
+        requestId: target.id,
+      });
       return;
     }
 
@@ -65,6 +73,14 @@ export default async (req) => {
       }
     }
     target.decidedAt = now;
+    logAction(draft, {
+      action,
+      by: admin.username,
+      code: target.code,
+      name: target.name,
+      seats: target.seats,
+      requestId: target.id,
+    });
   });
 
   if (!result.ok) {

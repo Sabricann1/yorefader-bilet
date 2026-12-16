@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biletim | Yörefader Kültür - Sanat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .ticket-wrap {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 24px 18px 40px;
+  }
+  .ticket-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 24px 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    text-align: center;
+  }
+  .ticket-card h1 { font-size: 1.15rem; margin: 0 0 4px; }
+  .ticket-sub { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 18px; }
+  .ticket-name { font-weight: 800; font-size: 1.3rem; margin-bottom: 2px; }
+  .ticket-code {
+    display: inline-block;
+    background: var(--brand-black);
+    color: var(--brand-orange);
+    font-weight: 800;
+    letter-spacing: 1px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    margin: 8px 0 18px;
+  }
+  .qr-box {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: inline-flex;
+    margin-bottom: 18px;
+  }
+  .qr-box svg { width: 220px; height: 220px; display: block; }
+  .ticket-seats {
+    font-size: 0.95rem;
+    margin-bottom: 4px;
+  }
+  .ticket-seats .label { color: var(--text-muted); }
+  .ticket-note {
+    margin-top: 16px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .used-flag {
+    margin-top: 14px;
+    background: #fdeceb;
+    color: var(--danger);
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 8px 12px;
+    border-radius: 10px;
+  }
+  .error-box {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand-name">Yörefader <span>Kültür - Sanat</span></div>
+  <div class="brand-sub">Bilet Rezervasyon Sistemi</div>
+</header>
+
+<main class="ticket-wrap">
+  <div id="loading" class="error-box">Yükleniyor...</div>
+  <div id="error" class="error-box" style="display:none;">
+    Geçersiz bilet bağlantısı. Lütfen size gönderilen bağlantıyı kontrol edin.
+  </div>
+  <div id="ticket-card" class="ticket-card" style="display:none;">
+    <h1 id="t-salon">-</h1>
+    <div class="ticket-sub" id="t-venue">-</div>
+    <div class="ticket-name" id="t-name">-</div>
+    <div class="ticket-code" id="t-code">-</div>
+    <div id="qr-container" class="qr-box"></div>
+    <div class="ticket-seats"><span class="label">Koltuklar:</span> <strong id="t-seats">-</strong></div>
+    <div id="used-flag" class="used-flag" style="display:none;"></div>
+    <div class="ticket-note">Gösteri günü kapıda görevliye bu QR kodunu gösterin.</div>
+  </div>
+</main>
+
+<footer class="site-footer">Yörefader Kültür - Sanat © 2026</footer>
+
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function timeAgoOrDate(iso) {
+    try {
+      const d = new Date(iso);
+      return d.toLocaleString('tr-TR');
+    } catch (e) { return iso; }
+  }
+
+  const params = new URLSearchParams(location.search);
+  const code = params.get('c');
+  const token = params.get('t');
+
+  async function load() {
+    if (!code || !token) {
+      $('loading').style.display = 'none';
+      $('error').style.display = 'block';
+      return;
+    }
+    try {
+      const res = await fetch(`/api/ticket-info?c=${encodeURIComponent(code)}&t=${encodeURIComponent(token)}`);
+      const data = await res.json();
+      if (!res.ok) {
+        $('loading').style.display = 'none';
+        $('error').style.display = 'block';
+        return;
+      }
+      $('t-salon').textContent = data.salon || 'Yörefader Kültür - Sanat';
+      $('t-venue').textContent = data.venue || '';
+      $('t-name').textContent = data.name;
+      $('t-code').textContent = data.code;
+      $('t-seats').textContent = data.seats.join(', ') + ' (' + data.seatCount + ' adet)';
+      if (data.qrSvg) {
+        $('qr-container').innerHTML = data.qrSvg;
+      } else {
+        $('qr-container').textContent = 'QR kod oluşturulamadı, bilet kodunuzu kapıda bildirin: ' + data.code;
+      }
+      if (data.usedAt) {
+        $('used-flag').style.display = 'block';
+        $('used-flag').textContent = 'Bu bilet ' + timeAgoOrDate(data.usedAt) + ' tarihinde kullanıldı.';
+      }
+      $('loading').style.display = 'none';
+      $('ticket-card').style.display = 'block';
+    } catch (e) {
+      $('loading').style.display = 'none';
+      $('error').style.display = 'block';
+    }
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
