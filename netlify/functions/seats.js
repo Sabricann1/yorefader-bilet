@@ -14,7 +14,10 @@ export default async (req) => {
       venue: seatsConfig.venue,
       rows: seatsConfig.rows,
       seatStatus: data.seats, // { seatId: { status: 'pending'|'sold' } } - absent key = available
-      price: process.env.TICKET_PRICE || '250',
+      prices: {
+        alt: Number(process.env.ALT_KAT_PRICE || 500),
+        ust: Number(process.env.BALKON_PRICE || 400),
+      },
     }),
     {
       status: 200,

@@ -3,8 +3,23 @@ import { updateState } from './_lib/state.js';
 import seatsConfig from './_lib/seats-config.js';
 
 const ALL_SEAT_IDS = new Set();
+const SEAT_FLOOR = new Map();
 for (const row of seatsConfig.rows) {
-  for (const seat of row.seats) ALL_SEAT_IDS.add(seat.id);
+  for (const seat of row.seats) {
+    ALL_SEAT_IDS.add(seat.id);
+    SEAT_FLOOR.set(seat.id, row.floor);
+  }
+}
+
+function getPrices() {
+  return {
+    alt: Number(process.env.ALT_KAT_PRICE || 500),
+    ust: Number(process.env.BALKON_PRICE || 400),
+  };
+}
+
+function computeTotal(seatIds, prices) {
+  return seatIds.reduce((sum, id) => sum + (prices[SEAT_FLOOR.get(id)] || 0), 0);
 }
 
 function normalizePhone(raw) {
@@ -102,6 +117,8 @@ export default async (req) => {
     return json({ error: 'Sistem şu anda yoğun, lütfen birkaç saniye sonra tekrar deneyin.' }, 503);
   }
 
+  const prices = getPrices();
+
   return json(
     {
       code: result.info.code,
@@ -111,7 +128,8 @@ export default async (req) => {
         bankName: process.env.IBAN_BANK_NAME || 'GÜNCELLENECEK',
         ibanNumber: process.env.IBAN_NUMBER || 'GÜNCELLENECEK',
       },
-      price: process.env.TICKET_PRICE || '250',
+      prices,
+      totalPrice: computeTotal(seatIds, prices),
       seatCount: seatIds.length,
     },
     200

@@ -328,8 +328,37 @@ input[type="text"]:focus, input[type="tel"]:focus {
 }
 
 .iban-row:last-child { border-bottom: none; }
-.iban-row .label { color: var(--text-muted); }
+.iban-row .label { color: var(--text-muted); flex-shrink: 0; }
 .iban-row .value { font-weight: 700; text-align: right; word-break: break-all; }
+
+.value-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  border-radius: 7px;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+.copy-btn:hover { background: var(--border); color: var(--text); }
+.copy-btn .icon-check { display: none; }
+.copy-btn.copied { color: var(--seat-selected); }
+.copy-btn.copied .icon-copy { display: none; }
+.copy-btn.copied .icon-check { display: inline-block; }
 
 .warning-box {
   background: #fff4e5;

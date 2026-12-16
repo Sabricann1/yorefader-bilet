@@ -77,9 +77,27 @@
     </div>
 
     <div class="iban-card">
-      <div class="iban-row"><span class="label">Alıcı Adı</span><span class="value" id="iban-account-name">-</span></div>
+      <div class="iban-row">
+        <span class="label">Alıcı Adı</span>
+        <span class="value-wrap">
+          <span class="value" id="iban-account-name">-</span>
+          <button type="button" class="copy-btn" data-copy-target="iban-account-name" aria-label="Kopyala">
+            <svg class="icon-copy" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            <svg class="icon-check" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+        </span>
+      </div>
       <div class="iban-row"><span class="label">Banka</span><span class="value" id="iban-bank-name">-</span></div>
-      <div class="iban-row"><span class="label">IBAN</span><span class="value" id="iban-number">-</span></div>
+      <div class="iban-row">
+        <span class="label">IBAN</span>
+        <span class="value-wrap">
+          <span class="value" id="iban-number">-</span>
+          <button type="button" class="copy-btn" data-copy-target="iban-number" aria-label="Kopyala">
+            <svg class="icon-copy" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            <svg class="icon-check" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+        </span>
+      </div>
       <div class="iban-row"><span class="label">Koltuk Sayısı</span><span class="value" id="payment-seat-count">-</span></div>
       <div class="iban-row"><span class="label">Toplam Tutar</span><span class="value" id="payment-total">-</span></div>
     </div>

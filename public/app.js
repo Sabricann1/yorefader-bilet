@@ -3,8 +3,9 @@
     name: '',
     phone: '',
     selectedSeats: new Set(),
-    seatsData: null, // { rows, seatStatus, price }
-    reservation: null, // { code, requestId, iban, price, seatCount }
+    seatsData: null, // { rows, seatStatus, prices: { alt, ust } }
+    seatFloorMap: new Map(), // seatId -> 'alt' | 'ust'
+    reservation: null, // { code, requestId, iban, prices, totalPrice, seatCount }
   };
 
   const $ = (id) => document.getElementById(id);
@@ -37,6 +38,42 @@
     btn.disabled = loading;
     btn.innerHTML = loading ? `<span class="spinner"></span>${label || 'Yükleniyor...'}` : label;
   }
+
+  // ---------- Copy to clipboard (IBAN / account name) ----------
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        return true;
+      } catch (e2) {
+        return false;
+      }
+    }
+  }
+
+  document.querySelectorAll('.copy-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const targetId = btn.dataset.copyTarget;
+      const el = $(targetId);
+      if (!el) return;
+      const ok = await copyText(el.textContent.trim());
+      if (!ok) return;
+      btn.classList.add('copied');
+      clearTimeout(btn._copyTimeout);
+      btn._copyTimeout = setTimeout(() => btn.classList.remove('copied'), 1500);
+    });
+  });
 
   // ---------- STEP 1 ----------
   $('step1-continue').addEventListener('click', async () => {
@@ -75,13 +112,17 @@
     if (!res.ok) throw new Error('seats fetch failed');
     const data = await res.json();
     state.seatsData = data;
+    state.seatFloorMap = new Map();
+    for (const row of data.rows) {
+      for (const seat of row.seats) state.seatFloorMap.set(seat.id, row.floor);
+    }
     renderSeatMap();
   }
 
   function renderSeatMap() {
     const container = $('seat-map-container');
     container.innerHTML = '';
-    const { rows, seatStatus } = state.seatsData;
+    const { rows, seatStatus, prices } = state.seatsData;
 
     const altRows = rows.filter((r) => r.floor === 'alt');
     const ustRows = rows.filter((r) => r.floor === 'ust');
@@ -134,8 +175,8 @@
       return wrapper;
     }
 
-    container.appendChild(buildFloor('Alt Kat', altRows));
-    container.appendChild(buildFloor('Üst Kat / Balkon', ustRows));
+    container.appendChild(buildFloor(`Alt Kat (${prices.alt} TL)`, altRows));
+    container.appendChild(buildFloor(`Üst Kat / Balkon (${prices.ust} TL)`, ustRows));
 
     updateSelectionSummary();
   }
@@ -151,9 +192,13 @@
 
   function updateSelectionSummary() {
     const count = state.selectedSeats.size;
-    const price = Number(state.seatsData?.price || 0);
+    const prices = state.seatsData?.prices || { alt: 0, ust: 0 };
+    let total = 0;
+    state.selectedSeats.forEach((id) => {
+      total += prices[state.seatFloorMap.get(id)] || 0;
+    });
     $('selected-count').textContent = count;
-    $('selected-total').textContent = `${count * price} TL`;
+    $('selected-total').textContent = `${total} TL`;
     $('step2-continue').disabled = count === 0;
   }
 
@@ -205,7 +250,7 @@
     $('iban-bank-name').textContent = data.iban.bankName;
     $('iban-number').textContent = data.iban.ibanNumber;
     $('payment-seat-count').textContent = data.seatCount;
-    $('payment-total').textContent = `${data.seatCount * Number(data.price)} TL`;
+    $('payment-total').textContent = `${data.totalPrice} TL`;
   }
 
   $('step3-continue').addEventListener('click', async () => {

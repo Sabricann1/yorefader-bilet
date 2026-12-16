@@ -10,7 +10,8 @@ Netlify Functions + Netlify Blobs kullanır, ek veritabanı gerekmez.
 | `ADMIN_USERNAME` | Yönetim paneli kullanıcı adı | `yorefader` |
 | `ADMIN_PASSWORD` | Yönetim paneli şifresi | *(kendi belirleyeceğiniz güçlü bir şifre)* |
 | `ADMIN_SESSION_SECRET` | Oturum imzalama anahtarı (opsiyonel ama önerilir, rastgele uzun bir metin) | `rastgele-uzun-bir-anahtar` |
-| `TICKET_PRICE` | Bilet fiyatı (TL) | `250` |
+| `ALT_KAT_PRICE` | Alt kat bilet fiyatı (TL) | `500` |
+| `BALKON_PRICE` | Üst kat / balkon bilet fiyatı (TL) | `400` |
 | `IBAN_ACCOUNT_NAME` | Havale için alıcı adı | `Yörefader Kültür Sanat Derneği` |
 | `IBAN_BANK_NAME` | Banka adı | `Ziraat Bankası` |
 | `IBAN_NUMBER` | IBAN numarası | `TR00 0000 0000 0000 0000 0000 00` |

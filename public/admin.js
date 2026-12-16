@@ -177,7 +177,7 @@
           </div>
           <div class="request-code">${r.code}</div>
         </div>
-        <div class="request-seats"><span class="seats-label">Koltuklar:</span> ${r.seats.join(', ')} (${r.seats.length} adet)</div>
+        <div class="request-seats"><span class="seats-label">Koltuklar:</span> ${r.seats.join(', ')} (${r.seats.length} adet) · <strong>${r.totalPrice} TL</strong></div>
         <div class="request-meta">
           Talep: ${timeAgo(r.createdAt)}
           ${r.paymentClaimedAt ? `· <span class="paid-flag">Ödeme bildirdi: ${timeAgo(r.paymentClaimedAt)}</span>` : ''}
@@ -214,7 +214,7 @@
           </div>
           <span class="status-badge ${r.status}">${r.status === 'onaylandı' ? 'Onaylandı' : 'Reddedildi'}</span>
         </div>
-        <div class="request-seats"><span class="seats-label">Koltuklar:</span> ${r.seats.join(', ')} (${r.seats.length} adet) · Kod: ${r.code}</div>
+        <div class="request-seats"><span class="seats-label">Koltuklar:</span> ${r.seats.join(', ')} (${r.seats.length} adet) · <strong>${r.totalPrice} TL</strong> · Kod: ${r.code}</div>
         <div class="request-meta">${timeAgo(r.decidedAt || r.createdAt)}</div>
       `;
       container.appendChild(div);
