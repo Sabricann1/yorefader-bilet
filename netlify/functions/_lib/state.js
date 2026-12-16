@@ -1,4 +1,4 @@
-const { getStore } = require('@netlify/blobs');
+import { getStore } from '@netlify/blobs';
 
 const STORE_NAME = 'bilet-data';
 const STATE_KEY = 'state';
@@ -38,4 +38,4 @@ async function updateState(mutateFn, maxRetries = 8) {
   return { ok: false, reason: 'conflict_retry_exhausted' };
 }
 
-module.exports = { getState, updateState, emptyState };
+export { getState, updateState, emptyState };

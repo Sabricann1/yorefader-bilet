@@ -1,66 +1,66 @@
-const { updateState } = require('./_lib/state');
-const { requireAdmin } = require('./_lib/auth');
+import { updateState } from './_lib/state.js';
+import { requireAdmin } from './_lib/auth.js';
 
-exports.handler = async (event) => {
-  if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: 'Method not allowed' };
+function json(body, status) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+export default async (req) => {
+  if (req.method !== 'POST') {
+    return new Response('Method not allowed', { status: 405 });
   }
 
-  const admin = requireAdmin(event);
+  const admin = requireAdmin(req);
   if (!admin) {
-    return { statusCode: 401, body: JSON.stringify({ error: 'Yetkisiz. Lütfen tekrar giriş yapın.' }) };
+    return json({ error: 'Yetkisiz. Lütfen tekrar giriş yapın.' }, 401);
   }
 
   let body;
   try {
-    body = JSON.parse(event.body || '{}');
+    body = await req.json();
   } catch {
-    return { statusCode: 400, body: JSON.stringify({ error: 'Geçersiz istek.' }) };
+    return json({ error: 'Geçersiz istek.' }, 400);
   }
 
   const { requestId, action } = body;
   if (!requestId || !['approve', 'reject'].includes(action)) {
-    return { statusCode: 400, body: JSON.stringify({ error: 'Geçersiz işlem.' }) };
+    return json({ error: 'Geçersiz işlem.' }, 400);
   }
 
   const result = await updateState((draft) => {
-    const req = draft.requests.find((r) => r.id === requestId);
-    if (!req) return { abort: true, reason: 'not_found' };
-    if (req.status !== 'beklemede') return { abort: true, reason: 'already_decided' };
+    const target = draft.requests.find((r) => r.id === requestId);
+    if (!target) return { abort: true, reason: 'not_found' };
+    if (target.status !== 'beklemede') return { abort: true, reason: 'already_decided' };
 
     const now = new Date().toISOString();
     if (action === 'approve') {
-      req.status = 'onaylandı';
-      for (const seatId of req.seats) {
-        draft.seats[seatId] = { status: 'sold', requestId: req.id };
+      target.status = 'onaylandı';
+      for (const seatId of target.seats) {
+        draft.seats[seatId] = { status: 'sold', requestId: target.id };
       }
     } else {
-      req.status = 'reddedildi';
-      for (const seatId of req.seats) {
-        if (draft.seats[seatId] && draft.seats[seatId].requestId === req.id) {
+      target.status = 'reddedildi';
+      for (const seatId of target.seats) {
+        if (draft.seats[seatId] && draft.seats[seatId].requestId === target.id) {
           delete draft.seats[seatId];
         }
       }
     }
-    req.decidedAt = now;
+    target.decidedAt = now;
   });
 
   if (!result.ok) {
     if (result.reason === 'not_found') {
-      return { statusCode: 404, body: JSON.stringify({ error: 'Talep bulunamadı.' }) };
+      return json({ error: 'Talep bulunamadı.' }, 404);
     }
     if (result.reason === 'already_decided') {
-      return { statusCode: 409, body: JSON.stringify({ error: 'Bu talep zaten işlenmiş.' }) };
+      return json({ error: 'Bu talep zaten işlenmiş.' }, 409);
     }
-    return {
-      statusCode: 503,
-      body: JSON.stringify({ error: 'Sistem şu anda yoğun, lütfen tekrar deneyin.' }),
-    };
+    return json({ error: 'Sistem şu anda yoğun, lütfen tekrar deneyin.' }, 503);
   }
 
-  return {
-    statusCode: 200,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ok: true }),
-  };
+  return json({ ok: true }, 200);
 };

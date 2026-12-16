@@ -1,17 +1,24 @@
-const { getState } = require('./_lib/state');
-const { requireAdmin } = require('./_lib/auth');
-const seatsConfig = require('./_lib/seats-config');
+import { getState } from './_lib/state.js';
+import { requireAdmin } from './_lib/auth.js';
+import seatsConfig from './_lib/seats-config.js';
 
 const TOTAL_SEATS = seatsConfig.rows.reduce((sum, r) => sum + r.seats.length, 0);
 
-exports.handler = async (event) => {
-  if (event.httpMethod !== 'GET') {
-    return { statusCode: 405, body: 'Method not allowed' };
+function json(body, status) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+}
+
+export default async (req) => {
+  if (req.method !== 'GET') {
+    return new Response('Method not allowed', { status: 405 });
   }
 
-  const admin = requireAdmin(event);
+  const admin = requireAdmin(req);
   if (!admin) {
-    return { statusCode: 401, body: JSON.stringify({ error: 'Yetkisiz. Lütfen tekrar giriş yapın.' }) };
+    return json({ error: 'Yetkisiz. Lütfen tekrar giriş yapın.' }, 401);
   }
 
   const { data } = await getState();
@@ -29,13 +36,12 @@ exports.handler = async (event) => {
   const pendingSeats = seatStatuses.filter((s) => s.status === 'pending').length;
   const available = TOTAL_SEATS - sold - pendingSeats;
 
-  return {
-    statusCode: 200,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-    body: JSON.stringify({
+  return json(
+    {
       pending,
       history,
       summary: { total: TOTAL_SEATS, sold, pending: pendingSeats, available },
-    }),
-  };
+    },
+    200
+  );
 };

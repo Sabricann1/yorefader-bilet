@@ -2,6 +2,7 @@
   "name": "yorefader-bilet",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Yorefader Kultur - Sanat bilet rezervasyon sistemi",
   "dependencies": {
     "@netlify/blobs": "^10.0.0"

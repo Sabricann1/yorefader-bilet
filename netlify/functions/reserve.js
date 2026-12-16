@@ -1,6 +1,6 @@
-const crypto = require('crypto');
-const { updateState } = require('./_lib/state');
-const seatsConfig = require('./_lib/seats-config');
+import crypto from 'node:crypto';
+import { updateState } from './_lib/state.js';
+import seatsConfig from './_lib/seats-config.js';
 
 const ALL_SEAT_IDS = new Set();
 for (const row of seatsConfig.rows) {
@@ -22,16 +22,23 @@ function generateCode(existingCodes) {
   return code;
 }
 
-exports.handler = async (event) => {
-  if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: 'Method not allowed' };
+function json(body, status) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+export default async (req) => {
+  if (req.method !== 'POST') {
+    return new Response('Method not allowed', { status: 405 });
   }
 
   let body;
   try {
-    body = JSON.parse(event.body || '{}');
+    body = await req.json();
   } catch {
-    return { statusCode: 400, body: JSON.stringify({ error: 'Geçersiz istek.' }) };
+    return json({ error: 'Geçersiz istek.' }, 400);
   }
 
   const name = String(body.name || '').trim().slice(0, 100);
@@ -41,17 +48,17 @@ exports.handler = async (event) => {
     : [];
 
   if (!name || name.length < 3) {
-    return { statusCode: 400, body: JSON.stringify({ error: 'Lütfen ad soyad girin.' }) };
+    return json({ error: 'Lütfen ad soyad girin.' }, 400);
   }
   if (phone.length < 10) {
-    return { statusCode: 400, body: JSON.stringify({ error: 'Lütfen geçerli bir telefon numarası girin.' }) };
+    return json({ error: 'Lütfen geçerli bir telefon numarası girin.' }, 400);
   }
   if (seatIds.length === 0) {
-    return { statusCode: 400, body: JSON.stringify({ error: 'Lütfen en az bir koltuk seçin.' }) };
+    return json({ error: 'Lütfen en az bir koltuk seçin.' }, 400);
   }
   for (const id of seatIds) {
     if (!ALL_SEAT_IDS.has(id)) {
-      return { statusCode: 400, body: JSON.stringify({ error: 'Geçersiz koltuk seçimi.' }) };
+      return json({ error: 'Geçersiz koltuk seçimi.' }, 400);
     }
   }
 
@@ -84,23 +91,19 @@ exports.handler = async (event) => {
 
   if (!result.ok) {
     if (result.reason === 'taken') {
-      return {
-        statusCode: 409,
-        body: JSON.stringify({
-          error: 'Seçtiğiniz koltuklardan biri az önce başka bir müşteri tarafından alındı. Lütfen tekrar seçin.',
-        }),
-      };
+      return json(
+        {
+          error:
+            'Seçtiğiniz koltuklardan biri az önce başka bir müşteri tarafından alındı. Lütfen tekrar seçin.',
+        },
+        409
+      );
     }
-    return {
-      statusCode: 503,
-      body: JSON.stringify({ error: 'Sistem şu anda yoğun, lütfen birkaç saniye sonra tekrar deneyin.' }),
-    };
+    return json({ error: 'Sistem şu anda yoğun, lütfen birkaç saniye sonra tekrar deneyin.' }, 503);
   }
 
-  return {
-    statusCode: 200,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+  return json(
+    {
       code: result.info.code,
       requestId: result.info.requestId,
       iban: {
@@ -110,6 +113,7 @@ exports.handler = async (event) => {
       },
       price: process.env.TICKET_PRICE || '250',
       seatCount: seatIds.length,
-    }),
-  };
+    },
+    200
+  );
 };

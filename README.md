@@ -46,6 +46,11 @@ node scripts/local-test.js
   `onlyIfMatch`/`onlyIfNew` ile iyimser eşzamanlılık kontrolü (optimistic concurrency)
   kullanılarak atomik şekilde güncellenir — iki müşteri aynı anda aynı koltuğu seçerse
   biri kesin reddedilir.
+- Fonksiyonlar Netlify Functions **v2** (ESM, `export default async (req) => ...`,
+  Web standardı `Request`/`Response`) formatındadır. v1 (`exports.handler`, CommonJS)
+  formatında Netlify Blobs'un ortam bilgisi (`siteID`/`token`) bazen otomatik
+  enjekte edilmiyor ve `MissingBlobsEnvironmentError` hatası veriyor; v2 formatı bunu
+  güvenilir şekilde çözüyor.
 - Admin oturumu HMAC ile imzalanmış, 12 saat geçerli bir token ile çalışır (tarayıcıda
   localStorage'da tutulur).
 - WhatsApp gönderimi manueldir: admin panelindeki 💬 ikonu `wa.me` linkiyle doğrudan

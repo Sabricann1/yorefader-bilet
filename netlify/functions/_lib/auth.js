@@ -1,4 +1,4 @@
-const crypto = require('crypto');
+import crypto from 'node:crypto';
 
 function getSecret() {
   return (
@@ -36,12 +36,12 @@ function verify(token) {
   }
 }
 
-function requireAdmin(event) {
-  const authHeader = event.headers.authorization || event.headers.Authorization || '';
+function requireAdmin(req) {
+  const authHeader = req.headers.get('authorization') || '';
   const token = authHeader.replace(/^Bearer\s+/i, '').trim();
   const data = verify(token);
   if (!data || data.role !== 'admin') return null;
   return data;
 }
 
-module.exports = { sign, verify, requireAdmin, safeEqual };
+export { sign, verify, requireAdmin, safeEqual };

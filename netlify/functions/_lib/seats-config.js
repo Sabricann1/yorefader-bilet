@@ -1,1 +1,1 @@
-module.exports = require('../../../shared/seats-config.json');
+export { default } from '../../../shared/seats-config.mjs';
